@@ -1,9 +1,8 @@
 import 'dotenv/config';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Role } from '@prisma/client';
 import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import * as bcrypt from 'bcrypt';
-import { Role } from '@prisma/client';
 
 const connectionString = process.env.DATABASE_URL;
 const pool = new Pool({ connectionString });
@@ -12,9 +11,9 @@ const prisma = new PrismaClient({ adapter });
 
 async function main() {
   const hashedPassword = await bcrypt.hash('admin123', 10);
-  
-  // 1. Create Admin User
-  const adminUser = await prisma.user.upsert({
+
+  // 1. Admin User
+  await prisma.user.upsert({
     where: { email: 'admin@sunvalley.com' },
     update: {},
     create: {
@@ -24,65 +23,49 @@ async function main() {
       role: Role.ADMIN,
     },
   });
-  console.log('Seed: Created Admin user');
+  console.log('✅ Admin user created');
 
-  // 2. Create 2 Warehouses
-  const warehouse1 = await prisma.warehouse.upsert({
-    where: { id: 'w1-id-static-uuid-1234567890ab' },
-    update: {},
-    create: {
-      id: 'w1-id-static-uuid-1234567890ab',
-      name: 'Bodega Central',
-      location: 'Av Principal 123',
-    },
-  }).catch(async () => {
-     // If upsert fails by ID usually because ID isn't unique indexed, let's use name finding or just create many
-     return await prisma.warehouse.create({
-       data: { name: 'Bodega Central', location: 'Av Principal 123' }
-     });
+  // 2. Warehouses
+  const w1 = await prisma.warehouse.create({
+    data: { name: 'Bodega Central', location: 'Av. Principal 123', maxCapacity: 5000, isActive: true },
   });
-
-  const warehouse2 = await prisma.warehouse.upsert({
-    where: { id: 'w2-id-static-uuid-1234567890cd' },
-    update: {},
-    create: {
-      id: 'w2-id-static-uuid-1234567890cd',
-      name: 'Bodega Norte',
-      location: 'Norte 456',
-    },
-  }).catch(async () => {
-    return await prisma.warehouse.create({
-      data: { name: 'Bodega Norte', location: 'Norte 456' }
-    });
+  const w2 = await prisma.warehouse.create({
+    data: { name: 'Bodega Norte', location: 'Zona Norte Km 5', maxCapacity: 3000, isActive: true },
   });
-  console.log('Seed: Created 2 Warehouses');
+  console.log('✅ 2 Warehouses created');
 
-  // 3. Create 5 Products
+  // 3. Operator assigned to warehouse
+  await prisma.user.create({
+    data: {
+      email: 'operador@sunvalley.com',
+      name: 'Operario Central',
+      password: await bcrypt.hash('operator123', 10),
+      role: Role.OPERATOR,
+      warehouseId: w1.id,
+    },
+  });
+  console.log('✅ Operator user created and assigned');
+
+  // 4. Products (no stock field)
   const products = [
-    { name: 'Producto A', price: 100, stock: 50 },
-    { name: 'Producto B', price: 200, stock: 30 },
-    { name: 'Producto C', price: 300, stock: 10 },
-    { name: 'Producto D', price: 400, stock: 0 },
-    { name: 'Producto E', price: 500, stock: 100 },
+    { sku: 'PROD0001', name: 'Guantes Industriales', unit: 'par', minStock: 10 },
+    { sku: 'PROD0002', name: 'Casco Seguridad', unit: 'unidad', minStock: 5 },
+    { sku: 'PROD0003', name: 'Botas de Seguridad', unit: 'par', minStock: 5, description: 'Talla estándar' },
+    { sku: 'PROD0004', name: 'Chalecos Reflectivos', unit: 'unidad', minStock: 20 },
+    { sku: 'PROD0005', name: 'Gafas de Protección', unit: 'unidad', minStock: 15 },
   ];
 
   for (const p of products) {
-    await prisma.product.create({
-      data: {
-        name: p.name,
-        price: p.price,
-        stock: p.stock,
-      }
-    });
+    await prisma.product.create({ data: p });
   }
-  console.log('Seed: Created 5 Products');
+  console.log('✅ 5 Products created');
 
-  console.log('Seed executed successfully');
+  console.log('\n🎉 Seed executed successfully!');
 }
 
 main()
   .catch((e) => {
-    console.error('Error executing seed: ', e);
+    console.error('❌ Error in seed: ', e);
     process.exit(1);
   })
   .finally(async () => {

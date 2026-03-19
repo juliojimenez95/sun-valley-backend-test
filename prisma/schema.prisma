@@ -12,8 +12,8 @@ enum Role {
 }
 
 enum MovementType {
-  INPUT
-  OUTPUT
+  ENTRADA
+  SALIDA
 }
 
 model User {
@@ -28,19 +28,22 @@ model User {
 }
 
 model Warehouse {
-  id        String     @id @default(uuid())
-  name      String
-  location  String?
-  users     User[]
-  movements Movement[]
+  id          String     @id @default(uuid())
+  name        String
+  location    String?
+  maxCapacity Int
+  isActive    Boolean    @default(true)
+  users       User[]
+  movements   Movement[]
 }
 
 model Product {
   id          String     @id @default(uuid())
+  sku         String     @unique
   name        String
   description String?
-  price       Float
-  stock       Int        @default(0)
+  unit        String
+  minStock    Int        @default(0)
   movements   Movement[]
 }
 
@@ -49,6 +52,7 @@ model Movement {
   type        MovementType
   quantity    Int
   date        DateTime     @default(now())
+  notes       String?
   
   product     Product      @relation(fields: [productId], references: [id])
   productId   String
