@@ -1,10 +1,11 @@
 version: '3.8'
 
 services:
+  # --- Base de Datos ---
   db:
-    image: postgres:15
-    container_name: inventory_db_container
-    restart: always
+    image: postgres:15-alpine
+    container_name: inventory_db
+    restart: unless-stopped
     environment:
       POSTGRES_USER: user_admin
       POSTGRES_PASSWORD: password123
@@ -13,6 +14,26 @@ services:
       - '5433:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user_admin -d inventory_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # --- Tu API NestJS ---
+  api:
+    build: .
+    container_name: inventory_api
+    restart: always
+    ports:
+      - '3000:3000'
+    environment:
+      - DATABASE_URL=postgresql://user_admin:password123@db:5432/inventory_db
+      - NODE_ENV=production
+      - JWT_ACCESS_SECRET=clave_secreta_para_la_prueba
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   pgdata:
