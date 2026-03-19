@@ -36,6 +36,8 @@ npx prisma db push
 
 # Poblar la base de datos con el usuario administrador inicial
 npx prisma db seed
+
+
 📖 Documentación de la API
 La API cuenta con documentación interactiva autogenerada. Puede realizar pruebas de los endpoints directamente desde el navegador:
 
