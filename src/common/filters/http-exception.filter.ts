@@ -14,11 +14,13 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const request = ctx.getRequest<Request>();
     const status = exception.getStatus();
 
+    const isValidationError = exception.getResponse() as any;
+    const errorMsg = isValidationError?.message || exception.message;
+
     response.status(status).json({
+      success: false,
+      error: Array.isArray(errorMsg) ? errorMsg[0] : errorMsg,
       statusCode: status,
-      timestamp: new Date().toISOString(),
-      path: request.url,
-      message: exception.message,
     });
   }
 }

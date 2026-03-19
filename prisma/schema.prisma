@@ -17,17 +17,21 @@ enum MovementType {
 }
 
 model User {
-  id        String     @id @default(uuid())
-  name      String
-  email     String     @unique
-  role      Role       @default(OPERATOR)
-  movements Movement[]
+  id          String     @id @default(uuid())
+  name        String
+  email       String     @unique
+  password    String
+  role        Role       @default(OPERATOR)
+  warehouse   Warehouse? @relation(fields: [warehouseId], references: [id])
+  warehouseId String?
+  movements   Movement[]
 }
 
 model Warehouse {
   id        String     @id @default(uuid())
   name      String
   location  String?
+  users     User[]
   movements Movement[]
 }
 
