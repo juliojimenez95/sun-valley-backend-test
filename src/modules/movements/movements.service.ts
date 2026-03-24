@@ -11,7 +11,7 @@ import { MovementType, Role } from '@prisma/client';
 
 @Injectable()
 export class MovementsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   // ─── Helper: calculate current stock of a product in a warehouse ───────────
   private async calcStock(productId: string, warehouseId: string): Promise<number> {
@@ -21,12 +21,14 @@ export class MovementsService {
       _sum: { quantity: true },
     });
 
-    let stock = 0;
-    for (const row of agg) {
-      if (row.type === MovementType.ENTRADA) stock += row._sum.quantity ?? 0;
-      if (row.type === MovementType.SALIDA) stock -= row._sum.quantity ?? 0;
-    }
+    const stock = agg.reduce((acc, row) => {
+      if (row.type === MovementType.ENTRADA) return acc + (row._sum.quantity ?? 0);
+      if (row.type === MovementType.SALIDA) return acc - (row._sum.quantity ?? 0);
+      return acc;
+    }, 0);
+
     return stock;
+
   }
 
   // ─── POST /movements ────────────────────────────────────────────────────────

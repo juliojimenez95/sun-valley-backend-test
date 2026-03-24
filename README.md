@@ -20,22 +20,19 @@ La aplicación utiliza un entorno dockerizado para garantizar la paridad entre d
 1. Requisitos Previos
 Docker y Docker Compose instalados.
 
-Archivo .env configurado (ver sección de variables de entorno).
+Configurar archivo .env a partir del .env.template:
+```bash
+cp .env.template .env
+```
 
 2. Levantar el Entorno
-Ejecute el siguiente comando para construir e iniciar los contenedores en segundo plano:
+Ejecute el siguiente comando para construir e iniciar los contenedores. El entrypoint automatizado se encargará de ejecutar las migraciones y el seeding de la base de datos:
 
-Bash
+```bash
 docker-compose up --build -d
-3. Sincronización y Datos Iniciales (Seed)
-Una vez que los contenedores estén corriendo, ejecute los siguientes comandos para preparar la base de datos:
+```
 
-Bash
-# Sincronizar el esquema con la base de datos
-npx prisma db push
-
-# Poblar la base de datos con el usuario administrador inicial
-npx prisma db seed
+La aplicación estará disponible una vez que el proceso de inicio finalice.
 
 
 📖 Documentación de la API

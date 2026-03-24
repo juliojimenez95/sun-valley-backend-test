@@ -2,28 +2,30 @@
 FROM node:20-alpine AS builder
 WORKDIR /app
 
-# Copiamos lo mínimo para instalar y generar Prisma
+# Copiar archivos de definición de dependencias
 COPY package*.json ./
 COPY prisma ./prisma/
 COPY prisma.config.ts ./
 COPY tsconfig*.json ./
 
+# Instalar dependencias para el build
 RUN npm install
+
+# Generar el cliente de Prisma
 RUN npx prisma generate
 
-# Copiamos el resto y COMPILAMOS
+# Copiar el código fuente y compilar
 COPY . .
 RUN npm run build
-
-# VERIFICACIÓN: Esto imprimirá en tu terminal la estructura de carpetas
-# Si el archivo no está aquí, el build fallará antes de llegar a producción
-RUN ls -R dist/
 
 # --- Etapa 2: Runtime ---
 FROM node:20-alpine AS production
 WORKDIR /app
 
-# Copiamos todo el contenido del builder para asegurar consistencia
+# Establecer variable de entorno
+ENV NODE_ENV=production
+
+# Copiar solo lo necesario para la ejecución
 COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/node_modules ./node_modules/
 COPY --from=builder /app/dist ./dist
@@ -31,9 +33,12 @@ COPY --from=builder /app/prisma ./prisma/
 COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder /app/entrypoint.sh ./
 
+# Asegurar permisos del entrypoint
 RUN chmod +x ./entrypoint.sh
 
+# Exponer puerto
 EXPOSE 3000
+
+# Usar ENTRYPOINT para el script de inicio y CMD para el comando por defecto
 ENTRYPOINT ["./entrypoint.sh"]
-# Usamos la ruta relativa que es más segura dentro de WORKDIR /app
 CMD ["node", "dist/src/main.js"]
